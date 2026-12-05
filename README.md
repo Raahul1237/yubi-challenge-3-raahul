@@ -96,3 +96,8 @@ less reactive to flow imbalance), `searched` (output of `make tune`), `as_only` 
 Scenario banks: `ADVERSARIAL` (noisy informed traders, undercutter, reactive rivals) was added after `adaptive` was
 frozen. `DEV2` (adds FIFO queue priority and quote delay) was used to design `adaptive2` and the tuner.
 `HELDOUT2` with seeds 2001-2012 was only run afterwards. Results, including where the new agents lose, are in SUBMISSION.md.
+
+
+## Submission note
+
+The "Target Commit Hash" in SUBMISSION.md is the last commit before the header-only commit that records it (a file cannot contain its own hash). The frozen commit sent to the coordinator is the final HEAD; the two differ only in that header line.

@@ -3,7 +3,7 @@
 **Candidate Name:** Raahul S R
 **Institution & Roll Identifier:** VIT Chennai | 23BAI1454
 **GitHub Repository Link:** https://github.com/Raahul1237/yubi-challenge-3-raahul
-**Target Commit Hash:** 4b2afc1 (code commit)
+**Target Commit Hash:** 4b2afc1
 
 ## 1. Problem Definition
 Quote a bid and ask continuously, earn the spread from uninformed traders, and avoid being bled by informed traders (toxic flow) or piling-up inventory.
