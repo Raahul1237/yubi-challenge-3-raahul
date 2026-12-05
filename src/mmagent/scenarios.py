@@ -1,0 +1,36 @@
+"""Scenario banks.
+
+DEV scenarios are used to design and tune the agent.  HELDOUT scenarios use different
+parameters (volatility, jump size, flow intensity, lag, competitor spreads) and are only used
+for the reported benchmark and the out-of-sample tests.  Seeds are disjoint as well.
+"""
+from .sim import Scenario
+
+DEV = [
+    Scenario("calm"),
+    Scenario("jumpy", jump_prob=0.003, jump_size=6.0),
+    Scenario("toxic", toxic_start=0.004, toxic_len=120, toxic_drift=0.10, toxic_size=6, toxic_rate=0.5),
+    Scenario("stress", jump_prob=0.003, jump_size=6.0, toxic_start=0.004, toxic_len=120,
+             toxic_drift=0.10, toxic_size=6, toxic_rate=0.5),
+    Scenario("toxic_severe", toxic_start=0.004, toxic_len=100, toxic_drift=0.35, toxic_size=10, toxic_rate=0.9),
+    Scenario("stress_severe", jump_prob=0.003, jump_size=8.0, toxic_start=0.004, toxic_len=100,
+             toxic_drift=0.35, toxic_size=10, toxic_rate=0.9),
+]
+
+HELDOUT = [
+    Scenario("calm_wide", sigma=0.45, lam_noise=0.4, noise_size=3.0, comp=((3, 6), (5, 10))),
+    Scenario("jumpy_big", sigma=0.35, jump_prob=0.002, jump_size=10.0, pub_lag=5),
+    Scenario("toxic_heavy", sigma=0.25, toxic_start=0.006, toxic_len=90, toxic_drift=0.15,
+             toxic_size=8, toxic_rate=0.7, lam_noise=0.5),
+    Scenario("stress_fast", sigma=0.40, jump_prob=0.004, jump_size=8.0, toxic_start=0.005, toxic_len=150,
+             toxic_drift=0.12, toxic_size=7, toxic_rate=0.6, pub_lag=4, arb_prob=0.85),
+    Scenario("toxic_severe_h", sigma=0.35, toxic_start=0.005, toxic_len=80, toxic_drift=0.30, toxic_size=9,
+             toxic_rate=0.85, pub_lag=4, lam_noise=0.5),
+    Scenario("squeeze", sigma=0.30, jump_prob=0.002, jump_size=7.0, toxic_start=0.004, toxic_len=110,
+             toxic_drift=0.50, toxic_size=12, toxic_rate=1.0, comp=((2, 5), (3, 5)), pub_lag=4),
+    Scenario("quiet_informed", sigma=0.20, lam_noise=0.3, toxic_start=0.003, toxic_len=200,
+             toxic_drift=0.06, toxic_size=4, toxic_rate=0.4, comp=((2, 5), (3, 5))),
+]
+
+DEV_SEEDS = list(range(1, 13))
+HELDOUT_SEEDS = list(range(1001, 1013))

@@ -1,0 +1,3 @@
+# mmagent has ZERO third-party runtime or test dependencies (Python standard library only).
+# Nothing to install, so there is nothing that can drift or fail to resolve.
+# Tested on CPython 3.13 (the Dockerfile uses 3.12.8).
