@@ -32,5 +32,40 @@ HELDOUT = [
              toxic_drift=0.06, toxic_size=4, toxic_rate=0.4, comp=((2, 5), (3, 5))),
 ]
 
+# Harder, adversarial held-out markets (added after the agent was frozen; parameters never retuned).
+ADVERSARIAL = [
+    Scenario("noisy_informed", sigma=0.30, toxic_start=0.005, toxic_len=130, toxic_drift=0.12,
+             toxic_size=7, toxic_rate=0.6, toxic_acc=0.65),
+    Scenario("undercut", sigma=0.30, lam_noise=0.5, undercut=4),
+    Scenario("reactive_rivals", sigma=0.30, toxic_start=0.005, toxic_len=120, toxic_drift=0.15,
+             toxic_size=7, toxic_rate=0.7, react=((2, 5, 3.0), (3, 6, 3.0))),
+    Scenario("adversarial_mix", sigma=0.35, jump_prob=0.003, jump_size=8.0, toxic_start=0.005,
+             toxic_len=120, toxic_drift=0.18, toxic_size=8, toxic_rate=0.7, toxic_acc=0.75,
+             undercut=4, react=((2, 5, 3.0),), pub_lag=4),
+]
+
 DEV_SEEDS = list(range(1, 13))
 HELDOUT_SEEDS = list(range(1001, 1013))
+
+
+def random_scenario(seed):
+    """A random market drawn from wide parameter ranges (seeded; independent of every bank above)."""
+    import random as _r
+    from .sim import Scenario as S
+    r = _r.Random(seed * 7919 + 13)
+    informed = r.random() < 0.7
+    kw = dict(
+        sigma=r.uniform(0.15, 0.5), lam_noise=r.uniform(0.25, 0.7), noise_size=r.uniform(2.0, 4.0),
+        jump_prob=r.choice([0.0, 0.001, 0.003]), jump_size=r.uniform(4.0, 10.0),
+        pub_lag=r.randint(2, 6),
+        comp=((r.randint(2, 3), r.randint(4, 6)), (r.randint(3, 5), r.randint(5, 9))),
+    )
+    if informed:
+        kw.update(toxic_start=r.uniform(0.002, 0.006), toxic_len=r.randint(60, 200),
+                  toxic_drift=r.uniform(0.05, 0.4), toxic_size=r.randint(4, 12),
+                  toxic_rate=r.uniform(0.3, 1.0), toxic_acc=r.choice([1.0, 0.8, 0.65]))
+    if r.random() < 0.3:
+        kw["undercut"] = r.randint(3, 5)
+    if r.random() < 0.3:
+        kw["react"] = ((2, 5, r.uniform(1.0, 4.0)),)
+    return S("rnd%d" % seed, **kw)

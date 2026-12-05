@@ -36,6 +36,9 @@ class Scenario:
     toxic_size: int = 6          # lots per informed order
     toxic_rate: float = 0.5      # chance of an informed order per tick during an episode
     pub_lag: int = 3             # public mid lags fundamental by this many ticks
+    toxic_acc: float = 1.0       # chance an informed order points the way the price will move
+    undercut: int = 0            # lots of a rival that quotes 1 tick inside the agent's previous quote (0 = none)
+    react: tuple = ()            # reactive rivals: (half_spread, lots, gain); widen by gain x flow toxicity
     comp: tuple = ((2, 4), (4, 8))   # competitors: (half-spread ticks, lots)
     start_price: int = 10000
 
@@ -116,6 +119,8 @@ class Episode:
         self.t = 0
         self._push_jump = 0.0
         self._push_toxic = None
+        self.prev_q = NO_QUOTE
+        self.rx_imb, self.rx_tv = 0.0, 1.0      # reactive rivals' running view of the public tape
         # last-tick view (read by the dashboard)
         self.eq = 0.0
         self.mid_pub = int(round(self.v))
@@ -165,6 +170,25 @@ class Episode:
         book = Book()
         for k, (h, sz) in enumerate(sc.comp):
             book.add("c%d" % k, rank.random(), Quote(mid_pub - h, sz, mid_pub + h, sz))
+        if sc.react:                       # reactive rivals widen when the public tape turns one-sided
+            sg = vl = 0
+            for tr in self.tape_prev:
+                sg += tr.aggressor * tr.size
+                vl += tr.size
+            self.rx_imb = 0.9 * self.rx_imb + 0.1 * sg
+            self.rx_tv = 0.9 * self.rx_tv + 0.1 * vl
+            rtox = min(1.0, abs(self.rx_imb) / (self.rx_tv + 1.0))
+            for k, (h, sz, gain) in enumerate(sc.react):
+                hh = h + int(round(gain * rtox))
+                book.add("r%d" % k, rank.random(), Quote(mid_pub - hh, sz, mid_pub + hh, sz))
+        if sc.undercut > 0:                # adversarial rival hugging the agent's last quote from inside
+            rk, pq = rank.random(), self.prev_q
+            ub = pq.bid + 1 if pq.bid_size else 0
+            ua = pq.ask - 1 if pq.ask_size else 0
+            if ub > 0 and ua > 0 and ub >= ua:
+                ub = ua = 0
+            if ub > 0 or ua > 0:
+                book.add("u", rk, Quote(ub, sc.undercut if ub else 0, ua, sc.undercut if ua else 0))
         ref_b, ref_a = book.best()
         left = (self.n_ticks - t) if self.n_ticks is not None else 10 ** 9
         obs = Obs(t, float(mid_pub), self.tape_prev, self.fills_prev, self.inv, self.cash, ref_b, ref_a,
@@ -181,13 +205,17 @@ class Episode:
             self.live_ticks += 1
         book.add("me", rank.random(), q)
         book.finalize()
+        self.prev_q = q
 
         # ---- incoming orders ---------------------------------------------------------
         events = []
         for _ in range(_poisson(flow, sc.lam_noise)):
             events.append(("n", BUY if flow.random() < 0.5 else SELL, _geom(flow, sc.noise_size)))
         if flow.random() < sc.toxic_rate and toxic_now:
-            events.append(("t", self.toxic_dir, sc.toxic_size))
+            tside = self.toxic_dir
+            if sc.toxic_acc < 1.0 and flow.random() >= sc.toxic_acc:
+                tside = -tside             # the informed trader is sometimes wrong
+            events.append(("t", tside, sc.toxic_size))
         if flow.random() < sc.arb_prob:
             events.append(("a", 0, sc.arb_cap))
         flow.shuffle(events)

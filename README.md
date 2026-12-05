@@ -21,7 +21,7 @@ results table with paired bootstrap confidence intervals, and writes `out/report
 
 ```
 make app       # live dashboard in the browser (http://localhost:8000), Ctrl+C to stop
-make test      # 54 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
+make test      # 62 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
 make mutate    # injects 13 bugs one at a time; the suite must fail each time (about 1 minute)
 ```
 
@@ -79,3 +79,14 @@ flow-following defence by construction. Parameters were tuned on the dev scenari
 scenarios were evaluated after the parameters were fixed. Competitors are static and there is no
 queue-position model. In calm markets the naive fixed-spread quoter earns more (it takes unbounded
 inventory risk); the benchmark reports that trade-off instead of hiding it. See `SUBMISSION.md`.
+
+## Robustness extras
+
+```
+make random    # 120 randomly drawn markets (about 30 s)
+make sweep     # each tuned parameter moved by +-30% (about 80 s)
+python -m mmagent serve-stdio   # JSON lines in, quote JSON lines out (see src/mmagent/stdio.py)
+```
+
+`scenarios.ADVERSARIAL` (noisy informed traders, an undercutting rival, reactive rivals) was added after the agent was
+frozen and was never used for tuning; the adaptive agent loses to AS-only in `noisy_informed`, and the write-up says so.
