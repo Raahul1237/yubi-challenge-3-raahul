@@ -99,6 +99,14 @@ class Tuner(unittest.TestCase):
             self.assertLessEqual(c.tox_floor, 0.9)
 
 
+class Gen2Table(unittest.TestCase):
+    def test_gen2_covers_every_agent_and_scenario(self):
+        from mmagent.robust import GEN2_AGENTS, gen2
+        res = gen2(ticks=300, seeds=[1], workers=1)
+        self.assertEqual(len(res), len(HELDOUT2) * len(GEN2_AGENTS))
+        self.assertTrue(all(v == v for v in res.values()))
+
+
 class Portfolio(unittest.TestCase):
     def test_deterministic_and_limits(self):
         a, b = multi_run(4, 800), multi_run(4, 800)

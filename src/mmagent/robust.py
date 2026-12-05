@@ -3,12 +3,13 @@
 random  : N randomly drawn markets (scenarios.random_scenario), adaptive vs the two baselines.
 sweep   : move each tuned parameter by +-30% and re-run the held-out bank; shows how fragile the tuning is.
 """
+import os
 import statistics as st
 from dataclasses import replace
 
 from . import agents as ag
 from .bench import _task
-from .scenarios import HELDOUT, HELDOUT_SEEDS, random_scenario
+from .scenarios import HELDOUT, HELDOUT2, HELDOUT2_SEEDS, HELDOUT_SEEDS, random_scenario
 from .sim import run_episode
 
 TUNED = ["gamma", "k", "horizon", "min_half", "soft", "tox_floor", "c_tox", "beta", "spike_k", "cool_mult"]
@@ -55,7 +56,25 @@ def sweep(ticks=6000, seeds=None, factors=(0.7, 1.3)):
     return ref, rows
 
 
+GEN2_AGENTS = ["adaptive", "adaptive2", "searched", "as_only", "fixed"]
+
+
+def gen2(ticks=10000, seeds=None, workers=None):
+    """Mean PnL of every agent on the second held-out bank (FIFO queue, quote delay, noisy/reactive rivals)."""
+    from .bench import run_grid
+    seeds = seeds or HELDOUT2_SEEDS
+    grid = run_grid(HELDOUT2, GEN2_AGENTS, seeds, ticks, workers or min(4, os.cpu_count() or 1))
+    return {(sc.name, a): st.mean(r["pnl"] for r in grid[(sc.name, a)]) for sc in HELDOUT2 for a in GEN2_AGENTS}
+
+
 def main(kind):
+    if kind == "gen2":
+        res = gen2()
+        print("mean PnL, HELDOUT2 (seeds 2001-2012, 10,000 ticks)")
+        print("  %-16s" % "" + "".join("%11s" % a for a in GEN2_AGENTS))
+        for sc in HELDOUT2:
+            print("  %-16s" % sc.name + "".join("%+11.0f" % res[(sc.name, a)] for a in GEN2_AGENTS))
+        return 0
     if kind == "random":
         o = random_markets()
         print("random markets: %d, %d ticks each" % (o["n"], o["ticks"]))

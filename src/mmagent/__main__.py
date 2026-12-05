@@ -24,6 +24,7 @@ def main(argv=None):
     for name, h in (("random", "benchmark on 120 randomly drawn markets"),
                     ("sweep", "parameter-sensitivity sweep (+-30%% per tuned parameter)"),
                     ("tune", "random-search tuner, evaluated on held-out bank 2"),
+                    ("gen2", "all agents on held-out bank 2 (FIFO, quote delay, adversaries)"),
                     ("multi", "10-instrument portfolio run: throughput and shared risk")):
         sub.add_parser(name, help=h)
     st_ = sub.add_parser("serve-stdio", help="JSON-lines agent adapter on stdin/stdout")
@@ -35,7 +36,7 @@ def main(argv=None):
     if a.cmd == "multi":
         from .multi import main as mmain
         return mmain()
-    if a.cmd in ("random", "sweep"):
+    if a.cmd in ("random", "sweep", "gen2"):
         from .robust import main as rmain
         return rmain(a.cmd)
     if a.cmd == "serve-stdio":

@@ -3,13 +3,13 @@
 A market-making agent that earns the spread from uninformed flow while defending against adverse
 selection, plus the exchange simulator and benchmark it is tested on. Python standard library only.
 
-## Run (one command, about 15 s)
+## Run (one command, about 20 s)
 
 ```
 make run
 ```
 
-Needs Python 3 and nothing else (no installs; tested on CPython 3.13, Docker image uses 3.12.8). Or in Docker (pinned base image):
+Needs Python 3 and nothing else (no installs; tested on CPython 3.11, 3.12 and 3.13; Docker image uses 3.12.8). Or in Docker (pinned base image):
 
 ```
 docker build -t mmagent . && docker run --rm -v "$PWD/out:/app/out" mmagent
@@ -21,8 +21,8 @@ results table with paired bootstrap confidence intervals, and writes `out/report
 
 ```
 make app       # live dashboard in the browser (http://localhost:8000), Ctrl+C to stop
-make test      # 73 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
-make mutate    # injects 17 bugs one at a time; the suite must fail each time (about 1 minute)
+make test      # 74 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
+make mutate    # injects 17 bugs one at a time; the suite must fail each time (about 5 minutes)
 ```
 
 ## Live dashboard
@@ -68,6 +68,10 @@ src/mmagent/agents.py     MarketMaker (adaptive / AS-only) and FixedSpread basel
 src/mmagent/scenarios.py  dev scenarios (tuning) and held-out scenarios (reporting), disjoint seeds
 src/mmagent/bench.py      paired grid runner, bootstrap CIs, latency, determinism digest
 src/mmagent/report.py     tables, markdown, SVG
+src/mmagent/robust.py     random-market benchmark and parameter sweep
+src/mmagent/tune.py       random-search tuner, evaluated on held-out bank 2
+src/mmagent/multi.py      10-instrument portfolio run with shared kill-switch
+src/mmagent/stdio.py      JSON-lines adapter (stdin/stdout)
 src/mmagent/app.py        live dashboard server (server-sent events) + web/index.html
 tests/                    exchange, agent, invariants (incl. adversarial agents), out-of-sample, write-up
 ```
@@ -76,8 +80,8 @@ tests/                    exchange, agent, invariants (incl. adversarial agents)
 
 The simulator is the author's own; its informed flow is perfectly directional, which rewards a
 flow-following defence by construction. Parameters were tuned on the dev scenarios only; the held-out
-scenarios were evaluated after the parameters were fixed. Competitors are static and there is no
-queue-position model. In calm markets the naive fixed-spread quoter earns more (it takes unbounded
+scenarios were evaluated after the parameters were fixed. The default competitors are static; reactive and
+undercutting rivals, quote delay and a simple FIFO queue exist only in the extra scenario banks. In calm markets the naive fixed-spread quoter earns more (it takes unbounded
 inventory risk); the benchmark reports that trade-off instead of hiding it. See `SUBMISSION.md`.
 
 ## Robustness extras
@@ -85,6 +89,7 @@ inventory risk); the benchmark reports that trade-off instead of hiding it. See 
 ```
 make random    # 120 randomly drawn markets (about 30 s)
 make sweep     # each tuned parameter moved by +-30% (about 80 s)
+make gen2      # every agent on held-out bank 2: FIFO queue, quote delay, adversaries (about 40 s)
 make tune      # random-search tuner, scored on dev banks, evaluated on HELDOUT2 (about 80 s)
 make multi     # 10 instruments in lockstep with a portfolio kill-switch: decisions/s, shared risk
 python -m mmagent serve-stdio   # JSON lines in, quote JSON lines out (see src/mmagent/stdio.py)

@@ -18,7 +18,7 @@ Quote a bid and ask continuously, earn the spread from uninformed traders, and a
 **Trade-off:** explainable online estimators over a learned policy: testable invariants, no training data, microsecond latency. Cost: lower PnL in benign markets.
 
 ## 3. User Interface Design wherever applicable
-`make app` opens a local live dashboard: three agents trade one simulated market side by side (quotes, equity, inventory, toxicity gauge, live invariant checks); sliders worsen the market mid-run. `make run` writes `out/report.md` and an equity SVG.
+`make app` opens a local live dashboard: three agents trade one simulated market side by side (quotes, equity, inventory, toxicity, invariant checks); sliders worsen the market mid-run. `make run` writes `out/report.md` and an equity SVG.
 
 ## 4. System Architecture & Technical Approach
 **Market.** Fundamental value: random walk, rare jumps, drift during informed episodes; the public mid lags it. Rivals (static, reactive or undercutting), noise traders, an arbitrageur, an informed trader.
@@ -34,16 +34,16 @@ Quote a bid and ask continuously, earn the spread from uninformed traders, and a
 - **I4** determinism: same seed, same result, any worker count.
 - **I5** identical market for every agent.
 
-Edges: NaN mid, empty tape, ties, partial fills, crashes. 73 tests; a mutation check injects 17 bugs and the suite catches each.
+Edges: NaN mid, empty tape, ties, partial fills, crashes. 74 tests; a mutation check injects 17 bugs and the suite catches each.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Environment: CPython 3.13, 2 vCPU Linux; 7 held-out scenarios disjoint from the 6 tuning ones; seeds 1001–1012; 10,000 ticks; `make run` 15 s. Mean PnL, adaptive / AS-only / fixed (max inventory adaptive vs fixed):
+Environment: CPython 3.13, 2 vCPU Linux; 7 held-out scenarios disjoint from the 6 tuning ones; seeds 1001–1012; 10,000 ticks; `make run` 21 s. Mean PnL, adaptive / AS-only / fixed (max inventory adaptive vs fixed):
 - stress_fast: +11,301 / +6,740 / −6,533 (14 vs 40)
 - toxic_severe_h: +11,072 / +3,276 / −18,875 (14 vs 40)
 - squeeze: −429 / −762 / −45,116 (22 vs 40)
 - calm_wide: +10,340 / +12,257 / +19,225 (15 vs 40)
 
-stress_fast, adaptive minus fixed: +17,834 (95% CI +15,893 to +19,888). Worst squeeze episode: −1,206 against −57,206. Quote p50 3.4 µs.
+stress_fast, adaptive minus fixed: +17,834 (95% CI +15,893 to +19,888). Worst squeeze episode: −1,206 against −57,206. Quote p50 3–5 µs.
 
 Added after freezing: adversarial and 120 random markets. Adaptive wins reactive_rivals (+12,235 vs −7,815 fixed) but **loses** to AS-only when informed flow is only 65% accurate (+19,457 vs +22,022). Over random markets it loses money in 0.8% (AS-only 11.7%).
 
@@ -54,7 +54,7 @@ Second generation: FIFO priority, quotes arriving 1–3 ticks late. `adaptive2`,
 ## 7. Trade-Off Analysis & Scalability Limits
 Trade-off: safety over calm-market PnL (naive quoting earns 86% more in calm_wide, with far larger drawdown).
 
-At 10× instruments, run in lockstep with a shared kill-switch: 56k decisions/s with the simulator, 290k agent-only (shard by instrument); parameters need per-instrument calibration.
+At 10× instruments the bottleneck is one Python process: 56k decisions/s with the simulator, 200k+ agent-only. Remedy: shard by instrument with a shared kill-switch; calibrate parameters per instrument.
 
 ## 8. AI Assistance Audit Log (Mandatory)
 Tool: Claude. Flaws caught:
