@@ -100,4 +100,4 @@ frozen. `DEV2` (adds FIFO queue priority and quote delay) was used to design `ad
 
 ## Submission note
 
-The "Target Commit Hash" in SUBMISSION.md is the last commit before the header-only commit that records it (a file cannot contain its own hash). The frozen commit sent to the coordinator is the final HEAD; the two differ only in that header line.
+The "Target Commit Hash" in SUBMISSION.md is the last code commit (a file cannot contain its own hash). Later commits change only documentation and that header line. The frozen commit sent to the coordinator is the final HEAD.
