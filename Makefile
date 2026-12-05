@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: run app test mutate docker clean random sweep
+.PHONY: run app test mutate docker clean random sweep tune multi
 
 run:
 	PYTHONPATH=src $(PY) -m mmagent demo --out out
@@ -13,6 +13,12 @@ random:
 
 sweep:
 	PYTHONPATH=src $(PY) -m mmagent sweep
+
+tune:
+	PYTHONPATH=src $(PY) -m mmagent tune
+
+multi:
+	PYTHONPATH=src $(PY) -m mmagent multi
 
 test:
 	PYTHONPATH=src $(PY) -m unittest discover -s tests -v

@@ -21,8 +21,8 @@ results table with paired bootstrap confidence intervals, and writes `out/report
 
 ```
 make app       # live dashboard in the browser (http://localhost:8000), Ctrl+C to stop
-make test      # 62 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
-make mutate    # injects 13 bugs one at a time; the suite must fail each time (about 1 minute)
+make test      # 73 unit, edge-case, invariant, live-app and out-of-sample tests (unittest, no pytest needed)
+make mutate    # injects 17 bugs one at a time; the suite must fail each time (about 1 minute)
 ```
 
 ## Live dashboard
@@ -85,8 +85,14 @@ inventory risk); the benchmark reports that trade-off instead of hiding it. See 
 ```
 make random    # 120 randomly drawn markets (about 30 s)
 make sweep     # each tuned parameter moved by +-30% (about 80 s)
+make tune      # random-search tuner, scored on dev banks, evaluated on HELDOUT2 (about 80 s)
+make multi     # 10 instruments in lockstep with a portfolio kill-switch: decisions/s, shared risk
 python -m mmagent serve-stdio   # JSON lines in, quote JSON lines out (see src/mmagent/stdio.py)
 ```
 
-`scenarios.ADVERSARIAL` (noisy informed traders, an undercutting rival, reactive rivals) was added after the agent was
-frozen and was never used for tuning; the adaptive agent loses to AS-only in `noisy_informed`, and the write-up says so.
+Agents: `adaptive` (frozen, hand-tuned), `adaptive2` (keeps quotes still when calm, to hold FIFO priority;
+less reactive to flow imbalance), `searched` (output of `make tune`), `as_only` and `fixed` baselines.
+
+Scenario banks: `ADVERSARIAL` (noisy informed traders, undercutter, reactive rivals) was added after `adaptive` was
+frozen. `DEV2` (adds FIFO queue priority and quote delay) was used to design `adaptive2` and the tuner.
+`HELDOUT2` with seeds 2001-2012 was only run afterwards. Results, including where the new agents lose, are in SUBMISSION.md.

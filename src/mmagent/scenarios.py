@@ -69,3 +69,34 @@ def random_scenario(seed):
     if r.random() < 0.3:
         kw["react"] = ((2, 5, r.uniform(1.0, 4.0)),)
     return S("rnd%d" % seed, **kw)
+
+
+# ---- second generation: queue priority (fifo), stale quotes (delay), noisy/adaptive adversaries ----
+# DEV2 was used to design the v2 agent (`adaptive2`); HELDOUT2 and seeds 2001-2012 were only run afterwards.
+_T = dict(toxic_start=0.005, toxic_len=120, toxic_drift=0.15, toxic_size=7, toxic_rate=0.7)
+DEV2 = ADVERSARIAL + [
+    Scenario("fifo_calm", sigma=0.30, fifo=True),
+    Scenario("fifo_toxic", sigma=0.30, fifo=True, **_T),
+    Scenario("delay2_toxic", sigma=0.30, delay=2, **_T),
+]
+
+HELDOUT2 = [
+    Scenario("noisy_h", sigma=0.40, toxic_start=0.006, toxic_len=100, toxic_drift=0.2, toxic_size=8,
+             toxic_rate=0.8, toxic_acc=0.6, pub_lag=4),
+    Scenario("noisy_jumpy_h", sigma=0.30, jump_prob=0.003, jump_size=7.0, toxic_start=0.005, toxic_len=130,
+             toxic_drift=0.12, toxic_size=6, toxic_rate=0.6, toxic_acc=0.7),
+    Scenario("undercut_h", sigma=0.35, lam_noise=0.6, undercut=6, comp=((2, 5), (4, 7))),
+    Scenario("reactive_h", sigma=0.35, toxic_start=0.005, toxic_len=110, toxic_drift=0.2, toxic_size=8,
+             toxic_rate=0.8, react=((3, 6, 2.0), (2, 4, 4.0))),
+    Scenario("fifo_calm_h", sigma=0.35, lam_noise=0.5, fifo=True, comp=((2, 5), (3, 6))),
+    Scenario("fifo_toxic_h", sigma=0.35, fifo=True, toxic_start=0.005, toxic_len=100, toxic_drift=0.3,
+             toxic_size=9, toxic_rate=0.85, pub_lag=4),
+    Scenario("delay1_h", sigma=0.35, delay=1, toxic_start=0.005, toxic_len=110, toxic_drift=0.2,
+             toxic_size=8, toxic_rate=0.8),
+    Scenario("delay3_stress_h", sigma=0.40, delay=3, jump_prob=0.003, jump_size=8.0, toxic_start=0.005,
+             toxic_len=120, toxic_drift=0.15, toxic_size=7, toxic_rate=0.7, pub_lag=4),
+    Scenario("everything_h", sigma=0.35, fifo=True, delay=2, undercut=4, react=((2, 5, 3.0),), toxic_acc=0.7,
+             jump_prob=0.003, jump_size=8.0, toxic_start=0.005, toxic_len=120, toxic_drift=0.18,
+             toxic_size=8, toxic_rate=0.7),
+]
+HELDOUT2_SEEDS = list(range(2001, 2013))

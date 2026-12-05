@@ -17,6 +17,10 @@ MUTS=[
  ("params reach one agent only","src/mmagent/app.py","                for ep in self.eps.values():\n                    ep.sc = sc            # same parameters for every agent at the same tick","                self.eps['adaptive'].sc = sc"),
  ("jump hits one agent only","src/mmagent/app.py","                for ep in self.eps.values():\n                    ep.push_jump(jump)","                self.eps['adaptive'].push_jump(jump)"),
  ("host-header guard removed","src/mmagent/app.py","        if not self.loopback_only:\n            return True","        if True:\n            return True"),
+ ("delayed quote applied immediately","src/mmagent/sim.py","            self.qpipe.append(q)\n            q = sanitize(self.qpipe.pop(0), self.inv, self.max_inv)","            self.qpipe.append(q)\n            self.qpipe.pop(0)"),
+ ("stale quote skips inventory re-check","src/mmagent/sim.py","q = sanitize(self.qpipe.pop(0), self.inv, self.max_inv)","q = self.qpipe.pop(0)"),
+ ("fifo age never resets","src/mmagent/sim.py","n = n + 1 if last == q else 0","n = n + 1"),
+ ("portfolio kill-switch disabled","src/mmagent/multi.py","if peak - eq > dd_limit:","if False:"),
 ]
 caught=0
 for name,f,old,new in MUTS:

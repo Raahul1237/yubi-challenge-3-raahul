@@ -38,6 +38,8 @@ class Scenario:
     pub_lag: int = 3             # public mid lags fundamental by this many ticks
     toxic_acc: float = 1.0       # chance an informed order points the way the price will move
     undercut: int = 0            # lots of a rival that quotes 1 tick inside the agent's previous quote (0 = none)
+    fifo: bool = False           # time priority at equal price: a quote that has not moved keeps its place
+    delay: int = 0               # the agent's quote reaches the book this many ticks after it was computed
     react: tuple = ()            # reactive rivals: (half_spread, lots, gain); widen by gain x flow toxicity
     comp: tuple = ((2, 4), (4, 8))   # competitors: (half-spread ticks, lots)
     start_price: int = 10000
@@ -120,6 +122,8 @@ class Episode:
         self._push_jump = 0.0
         self._push_toxic = None
         self.prev_q = NO_QUOTE
+        self.qpipe = [NO_QUOTE] * sc.delay
+        self.age = {}                           # owner -> (last quote, ticks unchanged), for FIFO priority
         self.rx_imb, self.rx_tv = 0.0, 1.0      # reactive rivals' running view of the public tape
         # last-tick view (read by the dashboard)
         self.eq = 0.0
@@ -134,6 +138,18 @@ class Episode:
 
     def push_toxic(self, direction, ticks):
         self._push_toxic = (1 if direction >= 0 else -1, max(1, int(ticks)))
+
+    def _prio(self, owner, q, rk=None):
+        """Queue rank (lower fills first). Random by default; with sc.fifo, older unchanged quotes win ties.
+        The random draw is always made so that the RNG stream does not depend on the queue model."""
+        if rk is None:
+            rk = self.rank.random()
+        if not self.sc.fifo:
+            return rk
+        last, n = self.age.get(owner, (None, 0))
+        n = n + 1 if last == q else 0
+        self.age[owner] = (q, n)
+        return 1.0 / (1.0 + n)
 
     def step(self):
         sc, t, env, flow, rank = self.sc, self.t, self.env, self.flow, self.rank
@@ -169,7 +185,8 @@ class Episode:
         # ---- resting liquidity: competitors, then the agent ------------------------
         book = Book()
         for k, (h, sz) in enumerate(sc.comp):
-            book.add("c%d" % k, rank.random(), Quote(mid_pub - h, sz, mid_pub + h, sz))
+            cq = Quote(mid_pub - h, sz, mid_pub + h, sz)
+            book.add("c%d" % k, self._prio("c%d" % k, cq), cq)
         if sc.react:                       # reactive rivals widen when the public tape turns one-sided
             sg = vl = 0
             for tr in self.tape_prev:
@@ -180,7 +197,8 @@ class Episode:
             rtox = min(1.0, abs(self.rx_imb) / (self.rx_tv + 1.0))
             for k, (h, sz, gain) in enumerate(sc.react):
                 hh = h + int(round(gain * rtox))
-                book.add("r%d" % k, rank.random(), Quote(mid_pub - hh, sz, mid_pub + hh, sz))
+                rq = Quote(mid_pub - hh, sz, mid_pub + hh, sz)
+                book.add("r%d" % k, self._prio("r%d" % k, rq), rq)
         if sc.undercut > 0:                # adversarial rival hugging the agent's last quote from inside
             rk, pq = rank.random(), self.prev_q
             ub = pq.bid + 1 if pq.bid_size else 0
@@ -188,7 +206,8 @@ class Episode:
             if ub > 0 and ua > 0 and ub >= ua:
                 ub = ua = 0
             if ub > 0 or ua > 0:
-                book.add("u", rk, Quote(ub, sc.undercut if ub else 0, ua, sc.undercut if ua else 0))
+                uq = Quote(ub, sc.undercut if ub else 0, ua, sc.undercut if ua else 0)
+                book.add("u", self._prio("u", uq, rk), uq)
         ref_b, ref_a = book.best()
         left = (self.n_ticks - t) if self.n_ticks is not None else 10 ** 9
         obs = Obs(t, float(mid_pub), self.tape_prev, self.fills_prev, self.inv, self.cash, ref_b, ref_a,
@@ -200,10 +219,14 @@ class Episode:
             self.errors += 1
         if raw is not NO_QUOTE and not is_valid(raw):
             self.errors += 1
-        q = self.q = sanitize(raw, self.inv, self.max_inv)
+        q = sanitize(raw, self.inv, self.max_inv)
+        if sc.delay:                         # stale quote: computed `delay` ticks ago, re-checked against today's inventory
+            self.qpipe.append(q)
+            q = sanitize(self.qpipe.pop(0), self.inv, self.max_inv)
+        self.q = q
         if q.bid_size or q.ask_size:
             self.live_ticks += 1
-        book.add("me", rank.random(), q)
+        book.add("me", self._prio("me", q), q)
         book.finalize()
         self.prev_q = q
 

@@ -22,11 +22,19 @@ def main(argv=None):
     g.add_argument("--rate", type=int, default=30, help="simulated ticks per second (1-1000)")
     g.add_argument("--open", action="store_true", help="open the browser")
     for name, h in (("random", "benchmark on 120 randomly drawn markets"),
-                    ("sweep", "parameter-sensitivity sweep (+-30%% per tuned parameter)")):
+                    ("sweep", "parameter-sensitivity sweep (+-30%% per tuned parameter)"),
+                    ("tune", "random-search tuner, evaluated on held-out bank 2"),
+                    ("multi", "10-instrument portfolio run: throughput and shared risk")):
         sub.add_parser(name, help=h)
     st_ = sub.add_parser("serve-stdio", help="JSON-lines agent adapter on stdin/stdout")
     st_.add_argument("--agent", default="adaptive", choices=["adaptive", "as_only", "fixed"])
     a = ap.parse_args(argv)
+    if a.cmd == "tune":
+        from .tune import main as tmain
+        return tmain()
+    if a.cmd == "multi":
+        from .multi import main as mmain
+        return mmain()
     if a.cmd in ("random", "sweep"):
         from .robust import main as rmain
         return rmain(a.cmd)
